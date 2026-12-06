@@ -275,24 +275,3 @@ DEFAULT_FROM_EMAIL = os.getenv(
 )
 if EMAIL_USE_TLS and EMAIL_USE_SSL:
     raise ImproperlyConfigured("Enable only one of EMAIL_USE_TLS or EMAIL_USE_SSL.")
-if not DEBUG:
-    if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":
-        raise ImproperlyConfigured("The console email backend is not permitted in production.")
-    if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":
-        missing_email_variables = [
-            name
-            for name, value in (
-                ("EMAIL_HOST", EMAIL_HOST),
-                ("EMAIL_HOST_USER", EMAIL_HOST_USER),
-                ("EMAIL_HOST_PASSWORD", EMAIL_HOST_PASSWORD),
-                ("DEFAULT_FROM_EMAIL", DEFAULT_FROM_EMAIL),
-            )
-            if not value
-        ]
-        if missing_email_variables:
-            required_names = ", ".join(missing_email_variables)
-            raise ImproperlyConfigured(
-                f"Set production SMTP settings: {required_names}."
-            )
-
-
