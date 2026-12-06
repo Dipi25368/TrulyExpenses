@@ -2,7 +2,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.dashboard, name='dashboard'),
+    path('', views.home, name='home'),
+    path('dashboard/', views.dashboard, name='dashboard'),
     path('expenses/', views.index, name='expenses'),
     path('add-expense/', views.add_expense, name='add_expense'),
     path('expenses/<int:expense_id>/edit/', views.edit_expense, name='edit_expense'),

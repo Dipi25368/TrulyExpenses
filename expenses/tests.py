@@ -10,6 +10,24 @@ from .models import Budget, Category, Expense, Income
 User = get_user_model()
 
 
+class PublicHomeTests(TestCase):
+    def test_homepage_is_public_and_has_account_actions(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Manage your money with clarity")
+        self.assertContains(response, reverse("register"))
+        self.assertContains(response, reverse("login"))
+
+    def test_dashboard_remains_private(self):
+        response = self.client.get(reverse("dashboard"))
+
+        self.assertRedirects(
+            response,
+            f"{reverse('login')}?next={reverse('dashboard')}",
+        )
+
+
 class ExpenseAccessAndCrudTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="owner", password="Safe-pass-172!")

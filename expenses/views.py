@@ -595,6 +595,12 @@ def _dashboard_context(request):
     }
 
 
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    return render(request, "home.html")
+
+
 @login_required(login_url="login")
 def dashboard(request):
     return render(request, "expenses/dashboard.html", _dashboard_context(request))
