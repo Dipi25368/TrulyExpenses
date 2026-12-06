@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="h3">Analytics and reports</h1>
+    <p class="text-muted">Insights are calculated from your recorded transactions.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted">Savings</div><div class="h4">{{ savings|currency:currency_code }}</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted">Savings rate</div><div class="h4">{{ savings_percentage }}%</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted">Avg. monthly expenses (6 months)</div><div class="h4">{{ average_monthly_expenses|currency:currency_code }}</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card"><div class="card-body"><div class="text-muted">Avg. monthly income (6 months)</div><div class="h4">{{ average_monthly_income|currency:currency_code }}</div></div></div></div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">Highest spending category</div><div class="h5 mb-0">{{ highest_expense_category }}</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">Lowest spending category</div><div class="h5 mb-0">{{ lowest_expense_category }}</div></div></div></div>
+        <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">Expense change vs previous month</div><div class="h5 mb-0">{{ month_over_month_expense_change_label }}</div></div></div></div>
+    </div>
+    <div class="card mb-4"><div class="card-body">
+        <h2 class="h5">Monthly comparison</h2>
+        {% include 'expenses/partials/charts.html' %}
+    </div></div>
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card"><div class="card-body">
+            <h2 class="h5">Expense category totals</h2>
+            <ul class="list-group list-group-flush">{% for item in expense_categories %}
+                <li class="list-group-item d-flex justify-content-between"><span>{{ item.category__name|default:"Uncategorized" }}</span><strong>{{ item.total|currency:currency_code }}</strong></li>
+            {% empty %}<li class="list-group-item">No expense data for this period.</li>{% endfor %}</ul>
+        </div></div></div>
+        <div class="col-lg-6"><div class="card"><div class="card-body">
+            <h2 class="h5">Income category totals</h2>
+            <ul class="list-group list-group-flush">{% for item in income_categories %}
+                <li class="list-group-item d-flex justify-content-between"><span>{{ item.category__name|default:"Uncategorized" }}</span><strong>{{ item.total|currency:currency_code }}</strong></li>
+            {% empty %}<li class="list-group-item">No income data for this period.</li>{% endfor %}</ul>
+        </div></div></div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'report_csv' 'expenses' %}">Download expenses CSV</a>
+        <a class="btn btn-outline-primary" href="{% url 'report_csv' 'income' %}">Download income CSV</a>
+        <a class="btn btn-outline-primary" href="{% url 'report_pdf' 'expenses' %}">Download expenses PDF</a>
+        <a class="btn btn-outline-primary" href="{% url 'report_pdf' 'income' %}">Download income PDF</a>
+    </div>
+</div>
+{% endblock %}

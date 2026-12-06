@@ -19,7 +19,7 @@
     <div class="container-fluid">
 
        
-        <a class="navbar-brand fw-bold fs-4 text-warning" href="#">
+        <a class="navbar-brand fw-bold fs-4 text-warning" href="{% url 'dashboard' %}">
             TrulyExpenses
         </a>
 
@@ -30,15 +30,8 @@
         </button>
 
        
-        <div class="mx-auto w-50 d-none d-md-block">
-            <input class="form-control rounded-pill" type="search"
-                placeholder="🔍 Search expenses..."
-                aria-label="Search">
-        </div>
-
-        <!-- Right Side -->
         <div class="d-flex align-items-center">
-
+            <a class="btn btn-outline-light rounded-pill px-4 me-2" href="{% url 'profile' %}">Profile</a>
             <form action="{% url 'logout' %}" method="POST" class="mb-0">
                 {% csrf_token %}
                 <button class="btn btn-outline-light rounded-pill px-4" type="submit">
@@ -63,13 +56,7 @@
             </main>
         </div>
     </div>
-    <script src="/docs/5.3/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-        class="astro-vvvwv3sm"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.2/dist/chart.umd.js"
-        integrity="sha384-eI7PSr3L1XLISH8JdDII5YN/njoSsxfbrkCTnJrzXt+ENP5MOVBxD+l6sEG4zoLp" crossorigin="anonymous"
-        class="astro-vvvwv3sm"></script>
-    <script src="{% static 'js/main.js' %}" class="astro-vvvwv3sm"></script>
+    <script src="{% static 'js/main.js' %}"></script>
 </body>
 
 </html>

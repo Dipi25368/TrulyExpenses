@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="h3">Categories</h1>
+    <p class="text-muted">Default categories are shared; custom categories belong only to you.</p>
+    {% include 'partials/_messages.html' %}
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h5">Add a category</h2>
+                    <form method="post">
+                        {% csrf_token %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            <div class="text-danger small">{{ field.errors }}</div>
+                        </div>
+                        {% endfor %}
+                        <button class="btn btn-primary" type="submit">Add category</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Type</th><th>Owner</th><th>Actions</th></tr></thead>
+                        <tbody>
+                            {% for category in categories %}
+                            <tr>
+                                <td>{{ category.name }}</td>
+                                <td>{{ category.get_kind_display }}</td>
+                                <td>{% if category.owner_id %}Custom{% else %}Default{% endif %}</td>
+                                <td class="text-nowrap">
+                                    {% if category.owner_id == request.user.id %}
+                                    <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_category' category.id %}">Edit</a>
+                                    <form method="post" action="{% url 'delete_category' category.id %}"
+                                          class="d-inline" onsubmit="return confirm('Delete this category? Transactions will be retained.');">
+                                        {% csrf_token %}
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4">No categories available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

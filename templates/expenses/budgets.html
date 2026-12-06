@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Budgets{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="h3">Budgets</h1>
+    {% include 'partials/_messages.html' %}
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card"><div class="card-body">
+                <h2 class="h5">Set a monthly budget</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}<div class="text-danger small">{{ field.errors }}</div>
+                    </div>
+                    {% endfor %}
+                    <button class="btn btn-primary" type="submit">Save budget</button>
+                </form>
+            </div></div>
+        </div>
+        <div class="col-lg-8">
+            {% for budget in budgets %}
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div><h2 class="h5 mb-1">{% if budget.category %}{{ budget.category.name }}{% else %}Overall budget{% endif %}</h2>
+                            <div class="text-muted">{{ budget.year }}-{{ budget.month|stringformat:"02d" }}</div></div>
+                        <div class="text-end"><strong>{{ budget.actual|currency:currency_code }}</strong> / {{ budget.amount|currency:currency_code }}</div>
+                    </div>
+                    <div class="progress my-3" role="progressbar" aria-valuenow="{{ budget.utilization|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar {% if budget.alert_level == 'exceeded' %}bg-danger{% elif budget.alert_level == 'high' %}bg-warning{% endif %}"
+                             style="width: {{ budget.utilization|floatformat:0 }}%"></div>
+                    </div>
+                    {% if budget.alert_level == "exceeded" %}<p class="text-danger mb-2">Budget exceeded by {{ budget.overspend|currency:currency_code }}.</p>
+                    {% elif budget.alert_level == "high" %}<p class="text-warning mb-2">You have used at least 90% of this budget.</p>
+                    {% elif budget.alert_level == "watch" %}<p class="text-warning mb-2">You have used at least 75% of this budget.</p>{% endif %}
+                    <p class="small mb-2">Remaining: {{ budget.remaining|currency:currency_code }}</p>
+                    <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_budget' budget.id %}">Edit</a>
+                    <form method="post" action="{% url 'delete_budget' budget.id %}" class="d-inline"
+                          onsubmit="return confirm('Delete this budget?');">
+                        {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% empty %}<div class="card"><div class="card-body text-center py-5">No budgets yet. Create one to start tracking spending.</div></div>{% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

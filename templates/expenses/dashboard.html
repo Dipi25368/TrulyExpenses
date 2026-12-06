@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div><h1 class="h3 mb-1">Financial overview</h1><p class="text-muted mb-0">Your actual recorded transactions</p></div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" href="{% url 'add_expense' %}">Add expense</a>
+            <a class="btn btn-success" href="{% url 'add_income' %}">Add income</a>
+        </div>
+    </div>
+    {% include 'partials/_messages.html' %}
+    <form method="get" class="card card-body mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="{{ filter_form.period.id_for_label }}">Period</label>{{ filter_form.period }}</div>
+            <div class="col-md-3"><label class="form-label" for="{{ filter_form.date_from.id_for_label }}">From</label>{{ filter_form.date_from }}</div>
+            <div class="col-md-3"><label class="form-label" for="{{ filter_form.date_to.id_for_label }}">To</label>{{ filter_form.date_to }}</div>
+            <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Update overview</button></div>
+            <div class="col-md-1"><a class="small" href="{% url 'dashboard' %}">Reset</a></div>
+        </div>
+        <div class="text-danger small mt-2">{{ filter_form.errors }}</div>
+    </form>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Total balance</div><div class="h3 mb-0">{{ balance|currency:currency_code }}</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Total income</div><div class="h3 text-success mb-0">{{ all_income|currency:currency_code }}</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Total expenses</div><div class="h3 text-danger mb-0">{{ all_expenses|currency:currency_code }}</div></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Savings for period</div><div class="h3 mb-0">{{ savings|currency:currency_code }}</div><small class="text-muted">{{ date_from }} to {{ date_to }}</small></div></div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7"><div class="card h-100"><div class="card-body"><h2 class="h5">Monthly income vs expenses</h2>{% include 'expenses/partials/charts.html' %}</div></div></div>
+        <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+            <h2 class="h5">Highest expense category</h2><p class="h4">{{ highest_expense_category }}</p>
+            <p class="small text-muted">Lowest: {{ lowest_expense_category }}</p>
+            <h3 class="h6 mt-4">Expense categories for selected period</h3>
+            <ul class="list-group list-group-flush">
+                {% for item in expense_categories %}
+                <li class="list-group-item d-flex justify-content-between px-0"><span>{{ item.category__name|default:"Uncategorized" }}</span><strong>{{ item.total|currency:currency_code }}</strong></li>
+                {% empty %}<li class="list-group-item px-0">No expenses in this period.</li>{% endfor %}
+            </ul>
+        </div></div></div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Recent transactions</h2><a href="{% url 'transactions' %}">View all</a>
+        </div>
+        <div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Date</th><th>Transaction</th><th>Type</th><th>Category</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>{% for item in recent_transactions %}
+                <tr><td>{{ item.date|date:"M j, Y" }}</td><td>{{ item.title }}</td>
+                    <td><span class="badge {% if item.kind == 'Income' %}text-bg-success{% else %}text-bg-danger{% endif %}">{{ item.kind }}</span></td>
+                    <td>{{ item.category }}</td><td class="text-end">{{ item.amount|currency:currency_code }}</td></tr>
+                {% empty %}<tr><td colspan="5" class="text-center py-4">No transactions yet. Add an expense or income to get started.</td></tr>
+            {% endfor %}</tbody>
+        </table></div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if editing %}Edit{% else %}Add{% endif %} Income{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'income' %}">Income</a></li>
+        <li class="breadcrumb-item active">{% if editing %}Edit income{% else %}Add income{% endif %}</li>
+    </ol></nav>
+    <div class="card col-lg-8"><div class="card-body">
+        <h1 class="h4">{% if editing %}Edit income{% else %}Add income{% endif %}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}<div class="text-danger small">{{ field.errors }}</div>
+            </div>
+            {% endfor %}
+            <a class="small d-block mb-3" href="{% url 'categories' %}">Manage categories</a>
+            <button class="btn btn-primary" type="submit">{% if editing %}Save changes{% else %}Add income{% endif %}</button>
+            <a class="btn btn-outline-secondary" href="{% url 'income' %}">Cancel</a>
+        </form>
+    </div></div>
+</div>
+{% endblock %}

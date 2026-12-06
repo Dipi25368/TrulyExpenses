@@ -11,36 +11,63 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
-import dj_database_url
 import os
+import dj_database_url
 from dotenv import load_dotenv
+
 load_dotenv()
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+
+def _environment_bool(name, default):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ImproperlyConfigured(f"{name} must be a boolean value.")
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+DEBUG = _environment_bool("DEBUG", False)
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("Set SECRET_KEY in the environment.")
+if not DEBUG and (
+    len(SECRET_KEY) < 50
+    or SECRET_KEY.startswith("django-insecure-")
+    or SECRET_KEY.lower().startswith("replace-with")
+):
+    raise ImproperlyConfigured(
+        "Production SECRET_KEY must be a strong, randomly generated key."
+    )
 
+allowed_hosts_setting = os.getenv("ALLOWED_HOSTS", "")
+if allowed_hosts_setting:
+    ALLOWED_HOSTS = [
+        host.strip() for host in allowed_hosts_setting.split(",") if host.strip()
+    ]
+elif DEBUG:
+    ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+else:
+    raise ImproperlyConfigured("Set ALLOWED_HOSTS to the production host names.")
+if not DEBUG and "*" in ALLOWED_HOSTS:
+    raise ImproperlyConfigured("Wildcard ALLOWED_HOSTS is not permitted in production.")
 
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-8ab-g6+mgm__*8igce(^^d^4*_#4v--76p2tj^5)#wrrleti!6'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG", "False") == "True"
-
-ALLOWED_HOSTS = [
-    
-    "expenseswebsiteapp.onrender.com",
-    "127.0.0.1",
-    "localhost",
+csrf_origins_setting = os.getenv("CSRF_TRUSTED_ORIGINS", "")
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in csrf_origins_setting.split(",") if origin.strip()
 ]
- 
+if not DEBUG and any(not origin.startswith("https://") for origin in CSRF_TRUSTED_ORIGINS):
+    raise ImproperlyConfigured(
+        "Production CSRF_TRUSTED_ORIGINS entries must use HTTPS."
+    )
 
 
 # Application definition
@@ -54,6 +81,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'expenses',
     'userpreferences',
+    'authentication',
 ]
 
 MIDDLEWARE = [
@@ -94,32 +122,59 @@ WSGI_APPLICATION = 'expenseswebsite.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': os.getenv('DB_NAME'),
-#         'USER': os.getenv('DB_USER'),
-#         'PASSWORD': os.getenv('DB_USER_PASSWORD'),
-#         'HOST': os.getenv('DB_HOST'),
-#         'PORT': os.getenv('DB_PORT'),
-#     }
-    
-# }
-if DATABASE_URL:
-    DATABASES = {
-        "default": dj_database_url.parse(DATABASE_URL)
-    }
-else:
+if DEBUG:
     DATABASES = {
         "default": {
-            "ENGINE": "django.db.backends.postgresql",
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+else:
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        try:
+            database_config = dj_database_url.parse(
+                database_url,
+                conn_max_age=600,
+                conn_health_checks=True,
+                ssl_require=True,
+            )
+        except ValueError as error:
+            raise ImproperlyConfigured(
+                "DATABASE_URL must be a valid PostgreSQL connection URL."
+            ) from error
+        if database_config["ENGINE"] != "django.db.backends.postgresql":
+            raise ImproperlyConfigured(
+                "Production DATABASE_URL must use PostgreSQL."
+            )
+        DATABASES = {"default": database_config}
+    else:
+        database_variables = {
             "NAME": os.getenv("DB_NAME"),
             "USER": os.getenv("DB_USER"),
             "PASSWORD": os.getenv("DB_USER_PASSWORD"),
             "HOST": os.getenv("DB_HOST"),
-            "PORT": os.getenv("DB_PORT"),
+            "PORT": os.getenv("DB_PORT", "5432"),
         }
-    }
+        missing_database_variables = [
+            f"DB_{name}"
+            for name in ("NAME", "USER", "PASSWORD", "HOST")
+            if not database_variables[name]
+        ]
+        if missing_database_variables:
+            required_names = ", ".join(missing_database_variables)
+            raise ImproperlyConfigured(
+                f"Set DATABASE_URL or all required PostgreSQL variables: {required_names}."
+            )
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.postgresql",
+                **database_variables,
+                "OPTIONS": {"sslmode": "require"},
+                "CONN_MAX_AGE": 600,
+                "CONN_HEALTH_CHECKS": True,
+            }
+        }
 
 
 
@@ -141,6 +196,8 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+LOGIN_URL = "login"
+
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
@@ -157,13 +214,6 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-# STATIC_URL = 'static/'
-# static_dir = os.path.join(BASE_DIR, 'expenseswebsite/static')
-# STATICFILES_DIRS = [static_dir]
-# static_root = os.path.join(BASE_DIR, 'expenseswebsite/staticfiles')
-# STATIC_ROOT = static_root
-# STATIC_URL = '/static/'
-
 STATIC_URL = "/static/"
 
 STATICFILES_DIRS = [
@@ -172,11 +222,77 @@ STATICFILES_DIRS = [
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
 
 MESSAGE_TAGS = {
     messages.ERROR: 'danger',
 }
 
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+# Keep HSTS disabled until the production HTTPS domain is confirmed.
+SECURE_HSTS_SECONDS = 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
+
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+try:
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+except ValueError as error:
+    raise ImproperlyConfigured("EMAIL_PORT must be an integer.") from error
+EMAIL_USE_TLS = _environment_bool("EMAIL_USE_TLS", not DEBUG)
+EMAIL_USE_SSL = _environment_bool("EMAIL_USE_SSL", False)
+EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL",
+    "TrulyExpenses <no-reply@localhost>" if DEBUG else "",
+)
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured("Enable only one of EMAIL_USE_TLS or EMAIL_USE_SSL.")
+if not DEBUG:
+    if EMAIL_BACKEND == "django.core.mail.backends.console.EmailBackend":
+        raise ImproperlyConfigured("The console email backend is not permitted in production.")
+    if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":
+        missing_email_variables = [
+            name
+            for name, value in (
+                ("EMAIL_HOST", EMAIL_HOST),
+                ("EMAIL_HOST_USER", EMAIL_HOST_USER),
+                ("EMAIL_HOST_PASSWORD", EMAIL_HOST_PASSWORD),
+                ("DEFAULT_FROM_EMAIL", DEFAULT_FROM_EMAIL),
+            )
+            if not value
+        ]
+        if missing_email_variables:
+            required_names = ", ".join(missing_email_variables)
+            raise ImproperlyConfigured(
+                f"Set production SMTP settings: {required_names}."
+            )
 
 

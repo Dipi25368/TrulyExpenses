@@ -1,83 +1,122 @@
-const usernameField = document.querySelector("#usernameField");
-const feedbackArea = document.querySelector(".invalid-feedback");
-const emailField = document.querySelector("#emailField");
-const emailFeedbackArea = document.querySelector(".emailFeedbackArea");
-const passwordField = document.querySelector("#passwordField");
-const usernameSuccesOutput = document.querySelector(".usernameSuccesOutput");
-const showPasswordToggle = document.querySelector(".showPasswordToggle");
-const submitBtn = document.querySelector(".submit-btn");
+const registrationForm = document.querySelector("#registrationForm");
 
+if (registrationForm) {
+  const emailField = registrationForm.querySelector('[name="email"]');
+  const usernameField = registrationForm.querySelector('[name="username"]');
+  const passwordField = registrationForm.querySelector('[name="password"]');
+  const passwordToggle = registrationForm.querySelector(".showPasswordToggle");
+  const passwordStrengthBar = registrationForm.querySelector(".passwordStrengthBar");
+  const passwordStrengthText = registrationForm.querySelector(".passwordStrengthText");
+  const submitButton = registrationForm.querySelector(".submit-btn");
+  const csrfToken = registrationForm.querySelector('[name="csrfmiddlewaretoken"]').value;
+  const checks = {
+    email: { pending: false, invalid: false, sequence: 0 },
+    username: { pending: false, invalid: false, sequence: 0 },
+  };
 
-showPasswordToggle.addEventListener("click", () => {
-  if (showPasswordToggle.textContent === "SHOW") {
-    showPasswordToggle.textContent = "HIDE";
+  const updateSubmitState = () => {
+    submitButton.disabled = Object.values(checks).some(
+      (check) => check.pending || check.invalid,
+    );
+  };
 
-    passwordField.setAttribute("type", "text");
+  const setFeedback = (field, invalid, message) => {
+    const feedback = registrationForm.querySelector(`.${field}FeedbackArea`);
+    const input = field === "email" ? emailField : usernameField;
+    input.classList.toggle("is-invalid", invalid);
+    feedback.textContent = message;
+    feedback.style.display = message ? "block" : "none";
+  };
 
+  const validateAvailability = (field, input, endpoint) => {
+    const value = input.value.trim();
+    const state = checks[field];
+    const sequence = ++state.sequence;
 
-  } else {
-    showPasswordToggle.textContent = "SHOW";
-    passwordField.setAttribute("type", "password");
-  }
-});
+    if (!value) {
+      state.pending = false;
+      state.invalid = false;
+      setFeedback(field, false, "");
+      updateSubmitState();
+      return;
+    }
 
+    state.pending = true;
+    state.invalid = false;
+    setFeedback(field, false, "Checking...");
+    updateSubmitState();
 
-
-emailField.addEventListener("keyup", (e) => {
-  const emailVal = e.target.value;
-  
-
-  emailField.classList.remove("is-invalid");
-  emailFeedbackArea.style.display = "none";
-
-
-  if (emailVal.length > 0) {
-    fetch("/authentication/validate-email/", {
-      body: JSON.stringify({ email: emailVal }),
+    fetch(endpoint, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrfToken,
+      },
+      body: JSON.stringify({ [field]: value }),
     })
-      .then((res) => res.json())
-      .then((data) => {
-        console.log("data", data);
-        if (data.email_error) {
-          submitBtn.disabled = true;
-          emailField.classList.add("is-invalid");
-          emailFeedbackArea.style.display = "block";                             
-          emailFeedbackArea.innerHTML = `<p>${data.email_error}</p>`;
-        } else {
-          submitBtn.disabled = false;
-        }
+      .then(async (response) => {
+        const data = await response.json();
+        if (sequence !== state.sequence) return;
+        const error = data[`${field}_error`];
+        state.invalid = Boolean(error);
+        state.pending = false;
+        setFeedback(field, state.invalid, error || "");
+        updateSubmitState();
+      })
+      .catch(() => {
+        if (sequence !== state.sequence) return;
+        state.invalid = true;
+        state.pending = false;
+        setFeedback(field, true, "Unable to validate this field right now.");
+        updateSubmitState();
       });
-  }
-});
+  };
 
-usernameField.addEventListener("keyup", (e) => {
-  
-  const usernameVal = e.target.value;
-  usernameSuccesOutput.style.display = "block";
-  usernameSuccesOutput.textContent = `Checking ${usernameVal}...`;
-  usernameField.classList.remove("is-invalid");
-  feedbackArea.style.display = "none";
-  
+  let emailTimer;
+  let usernameTimer;
+  emailField.addEventListener("input", () => {
+    checks.email.sequence += 1;
+    checks.email.pending = false;
+    checks.email.invalid = false;
+    setFeedback("email", false, "");
+    updateSubmitState();
+    window.clearTimeout(emailTimer);
+    emailTimer = window.setTimeout(
+      () => validateAvailability("email", emailField, "/authentication/validate-email/"),
+      300,
+    );
+  });
+  usernameField.addEventListener("input", () => {
+    checks.username.sequence += 1;
+    checks.username.pending = false;
+    checks.username.invalid = false;
+    setFeedback("username", false, "");
+    updateSubmitState();
+    window.clearTimeout(usernameTimer);
+    usernameTimer = window.setTimeout(
+      () => validateAvailability("username", usernameField, "/authentication/validate-username/"),
+      300,
+    );
+  });
 
+  passwordToggle.addEventListener("click", () => {
+    const visible = passwordField.type === "password";
+    passwordField.type = visible ? "text" : "password";
+    passwordToggle.textContent = visible ? "Hide" : "Show";
+  });
 
-  if (usernameVal.length > 0) {
-    fetch("/authentication/validate-username/", {
-      body: JSON.stringify({ username: usernameVal }),
-      method: "POST",
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        
-        usernameSuccesOutput.style.display = "none";
-        if (data.username_error) {
-          usernameField.classList.add("is-invalid");
-          feedbackArea.style.display = "block";                             
-          feedbackArea.innerHTML = `<p>${data.username_error}</p>`;
-          submitBtn.disabled = true;
-        } else {
-          submitBtn.disabled = false;
-        }
-      });
-  }
-});
+  passwordField.addEventListener("input", () => {
+    const value = passwordField.value;
+    let score = 0;
+    if (value.length >= 8) score += 1;
+    if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+    if (/\d/.test(value)) score += 1;
+    if (/[^A-Za-z0-9]/.test(value)) score += 1;
+    const labels = ["Enter a password", "Weak", "Fair", "Good", "Strong"];
+    passwordStrengthBar.style.width = `${score * 25}%`;
+    passwordStrengthBar.className = `progress-bar passwordStrengthBar ${
+      score < 2 ? "bg-danger" : score < 4 ? "bg-warning" : "bg-success"
+    }`;
+    passwordStrengthText.textContent = labels[score];
+  });
+}

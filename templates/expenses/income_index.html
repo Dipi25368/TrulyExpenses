@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Income{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div><h1 class="h3 mb-1">Income</h1><p class="text-muted mb-0">Your recorded earnings</p></div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="{% url 'categories' %}">Manage categories</a>
+            <a class="btn btn-primary" href="{% url 'add_income' %}">Add income</a>
+        </div>
+    </div>
+    {% include 'partials/_messages.html' %}
+    <form method="get" class="card card-body mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3"><label class="form-label" for="{{ filters.search.id_for_label }}">Search</label>{{ filters.search }}</div>
+            <div class="col-md-2"><label class="form-label" for="{{ filters.category.id_for_label }}">Category</label>{{ filters.category }}</div>
+            <div class="col-md-2"><label class="form-label" for="{{ filters.date_from.id_for_label }}">From</label>{{ filters.date_from }}</div>
+            <div class="col-md-2"><label class="form-label" for="{{ filters.date_to.id_for_label }}">To</label>{{ filters.date_to }}</div>
+            <div class="col-md-2"><label class="form-label" for="{{ filters.sort.id_for_label }}">Sort</label>{{ filters.sort }}</div>
+            <div class="col-md-1"><button class="btn btn-outline-primary w-100" type="submit">Apply</button></div>
+        </div>
+        {% if filters.errors %}<div class="text-danger small mt-2">{{ filters.errors }}</div>{% endif %}
+        {% if request.GET %}<a class="small mt-2" href="{% url 'income' %}">Clear filters</a>{% endif %}
+    </form>
+    <div class="card">
+        <div class="card-header d-flex justify-content-between"><span>Income history</span><strong>Total: {{ total|currency:currency_code }}</strong></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>Title / Description</th><th>Category</th><th class="text-end">Amount</th><th>Actions</th></tr></thead>
+                <tbody>
+                    {% for income in incomes %}
+                    <tr>
+                        <td>{{ income.date|date:"M j, Y" }}</td>
+                        <td><strong>{{ income.title }}</strong>{% if income.description %}<div class="small text-muted">{{ income.description }}</div>{% endif %}</td>
+                        <td>{{ income.category.name|default:"Uncategorized" }}</td>
+                        <td class="text-end">{{ income.amount|currency:currency_code }}</td>
+                        <td class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'edit_income' income.id %}">Edit</a>
+                            <form method="post" action="{% url 'delete_income' income.id %}" class="d-inline"
+                                  onsubmit="return confirm('Delete this income record?');">
+                                {% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}<tr><td colspan="5" class="text-center py-4">No income matches these filters.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3" aria-label="Income pages"><ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+    </ul></nav>
+    {% endif %}
+</div>
+{% endblock %}

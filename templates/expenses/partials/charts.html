@@ -1,0 +1,23 @@
+{% load static %}
+<div class="row g-3">
+    <div class="col-12"><canvas id="monthlyComparison" aria-label="Monthly income and expense comparison"></canvas></div>
+    <div class="col-md-6"><canvas id="expenseBreakdown" aria-label="Expense categories"></canvas></div>
+    <div class="col-md-6"><canvas id="incomeBreakdown" aria-label="Income categories"></canvas></div>
+    <div class="col-md-6"><canvas id="monthlySavings" aria-label="Monthly savings"></canvas></div>
+    <div class="col-md-6"><canvas id="monthlyExpenseTrend" aria-label="Monthly expense trend"></canvas></div>
+    <div class="col-md-6"><canvas id="yearlyOverview" aria-label="Current year overview"></canvas></div>
+</div>
+{{ chart_labels|json_script:"chart-labels" }}
+{{ expense_chart|json_script:"expense-data" }}
+{{ income_chart|json_script:"income-data" }}
+{{ savings_chart|json_script:"savings-data" }}
+{{ year_chart_labels|json_script:"year-chart-labels" }}
+{{ year_expense_chart|json_script:"year-expense-data" }}
+{{ year_income_chart|json_script:"year-income-data" }}
+{{ expense_categories|json_script:"expense-category-data" }}
+{{ income_categories|json_script:"income-category-data" }}
+{{ currency_code|json_script:"currency-code" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.2/dist/chart.umd.js"
+        integrity="sha384-eI7PSr3L1XLISH8JdDII5YN/njoSsxfbrkCTnJrzXt+ENP5MOVBxD+l6sEG4zoLp"
+        crossorigin="anonymous"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>

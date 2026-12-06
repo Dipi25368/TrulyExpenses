@@ -4,14 +4,13 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-psycopg2 = "==2.9.12"
 django = "*"
 gunicorn = "*"
 whitenoise = "*"
 dj-database-url = "*"
 psycopg2-binary = "*"
 python-dotenv = "*"
-validate-email = "*"
+reportlab = "==4.5.1"
 
 [dev-packages]
 

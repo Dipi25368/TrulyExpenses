@@ -10,15 +10,13 @@
     <form action="{% url 'preferences' %}" method="post">
         {% csrf_token %}
         <div class="input-group">
-            <select name="currency" class="custom-select" id="inputGroupSelect04">
-
-                {% if user_preferences.currency %}
-                <option name="currency" selected value="{{ user_preferences.currency }}">{{ user_preferences.currency }}</option>
-
-                {% endif%}
-                
+            <select name="currency" class="form-select" id="inputGroupSelect04">
+                <option value="">Select a currency</option>
                 {% for currency in currencies %}
-                <option name="currency" value="{{ currency.value }}">{{ currency.name }} - {{ currency.value }}</option>
+                <option value="{{ currency.code }}"
+                    {% if currency.code == selected_currency %}selected{% endif %}>
+                    {{ currency.code }} - {{ currency.name }}
+                </option>
                 {% endfor %}
 
 

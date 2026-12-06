@@ -1,54 +1,37 @@
 {% extends 'base.html' %}
 
-{% block content %}
+{% block title %}{% if editing %}Edit{% else %}Add{% endif %} Expense{% endblock %}
 
+{% block content %}
 <div class="container mt-4">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{% url 'expenses' %}">Expenses</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Add Expense</li>
+            <li class="breadcrumb-item active" aria-current="page">
+                {% if editing %}Edit expense{% else %}Add expense{% endif %}
+            </li>
         </ol>
     </nav>
-
-
-
     <div class="card">
         <div class="card-body">
-            <form action="{% url 'expenses' %}" method="post"></form>
-            <div class="from-group mb-3">
+            <h1 class="h4 mb-3">{% if editing %}Edit expense{% else %}Add an expense{% endif %}</h1>
+            <form method="post">
                 {% csrf_token %}
-                <label for="amount" class="mb-2">Amount</label>
-                <input type="number" name="amount" class="form-control form-control-sm" id="amount" placeholder="Enter Amount">
-            </div>
-            <div class="from-group mb-3">
-                <label for="description" class="mb-2">Description</label>
-                <input type="text" name="description" class="form-control form-control-sm" id="description"
-                    placeholder="Enter Description">
-            </div>
-            <div class="from-group mb-3">
-                <label for="category" class="mb-2">Category</label>
-                <select  name="category" class="form-control form-control">
-                    {% for category in categories %}
-                    <option name="category" value="{{ category.id }}">{{ category.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="from-group mb-3">
-                <label for="date" class="mb-2">Date of Expense</label>
-                <input type="date" name="date" class="form-control form-control-sm" id="expense_date">
-            </div>
-            
-                <input type="submit" value="Submit" class="btn btn-primary btn-primary-sm">
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    <div class="text-danger small">{{ field.errors }}</div>
+                </div>
+                {% endfor %}
+                <a class="small d-block mb-3" href="{% url 'categories' %}">Manage categories</a>
+                <button class="btn btn-primary" type="submit">
+                    {% if editing %}Save changes{% else %}Add expense{% endif %}
+                </button>
+                <a class="btn btn-outline-secondary" href="{% url 'expenses' %}">Cancel</a>
             </form>
         </div>
-
-
     </div>
 </div>
-
-
-
-
-
-
 {% endblock %}

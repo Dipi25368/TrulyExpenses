@@ -1,68 +1,50 @@
 {% extends 'base_auth.html' %}
 {% load static %}
 
-{% block content %}
+{% block title %}Sign In{% endblock %}
 
+{% block content %}
 <div class="container">
     <div class="row justify-content-center align-items-center" style="min-height: 100vh;">
         <div class="col-md-5 col-lg-4">
-
             <div class="card border-0 shadow-lg rounded-4">
                 <div class="card-body p-4">
-
                     <div class="card-title text-center mb-4">
                         <h3 class="fw-bold">Login to Your Account</h3>
-                        
                     </div>
-
-
-                    
-
+                    {% include 'partials/_messages.html' %}
                     <form action="{% url 'login' %}" method="post">
-
                         {% csrf_token %}
-                        
-
-                        {% include 'partials/_messages.html' %}
-
-                        
-
-
-                        <div class="form-group mb-3">
-                            <input type="text"
-                                   name="username"
-                                   id="usernameField"
-                                   value="{{fieldValues.username}}"
+                        <input type="hidden" name="next" value="{{ request.GET.next }}">
+                        <div class="mb-3">
+                            <label for="usernameField" class="form-label">Username or email</label>
+                            <input type="text" name="username" id="usernameField"
                                    class="form-control form-control-lg rounded-3"
-                                   placeholder="Username">
+                                   autocomplete="username" required>
                         </div>
-
-
-                       
-
-                        <div class="form-group mb-4 position-relative">
-                            <input type="password"
-                                   name="password"
-                                   id="passwordField"
-                                   class="form-control form-control-lg rounded-3"
-                                   placeholder="Password">
-
-                            
+                        <div class="mb-3">
+                            <label for="passwordField" class="form-label">Password</label>
+                            <div class="input-group">
+                                <input type="password" name="password" id="passwordField"
+                                       class="form-control form-control-lg rounded-3"
+                                       autocomplete="current-password" required>
+                                <button class="btn btn-outline-secondary showPasswordToggle" type="button">Show</button>
+                            </div>
                         </div>
-
-                        <input type="submit"
-                               value="Login"
-                               class="btn btn-primary w-100 py-2 rounded-3 submit-btn">
-
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" name="remember_me" id="rememberMe">
+                            <label class="form-check-label" for="rememberMe">Remember me for two weeks</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2 rounded-3">Sign in</button>
                     </form>
-
+                    <div class="d-flex justify-content-between mt-3">
+                        <a href="{% url 'password_reset' %}">Forgot password?</a>
+                        <a href="{% url 'register' %}">Create account</a>
+                    </div>
                 </div>
             </div>
-
         </div>
     </div>
 </div>
-
 <script src="{% static 'js/login.js' %}"></script>
-
 {% endblock content %}

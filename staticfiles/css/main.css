@@ -76,5 +76,14 @@
         }
 
         .bd-mode-toggle .dropdown-menu .active .bi {
-            display: block !important
+            display: block 
+        }
+
+        .showPasswordToggle {
+            cursor: pointer;
+            transition: all;
+        }
+
+        .showPasswordToggle:hover {
+            transform: scale(1.2);
         }
